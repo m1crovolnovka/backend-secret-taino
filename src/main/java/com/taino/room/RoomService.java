@@ -19,6 +19,7 @@ import org.springframework.util.StringUtils;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -320,9 +321,61 @@ public class RoomService {
     }
 
     private String pickColor(RoomEntity room) {
-        List<String> used = new ArrayList<>(memberRepository.findUsedColors(room.getId()));
-        // Maximin Lab distance among free swatches; random only for the first seat in a room.
+        List<String> used = new ArrayList<>(
+                memberRepository.findUsedColors(room.getId(), MemberStatus.ACTIVE));
+        // Maximin Lab distance among free swatches; never reuse an id already in the room.
         return ColorPalette.pickDistinct(room.getTheme(), used, RANDOM.nextInt(10_000));
+    }
+
+    /**
+     * Reassigns unique, maximally different colors to every participating member in every room.
+     * Used once after palette v2 rollout.
+     */
+    @Transactional
+    public int rebalanceAllMemberColors() {
+        int changed = 0;
+        for (RoomEntity room : roomRepository.findAll()) {
+            changed += rebalanceRoomColors(room);
+        }
+        return changed;
+    }
+
+    @Transactional
+    public int rebalanceRoomColors(RoomEntity room) {
+        List<RoomMemberEntity> members = memberRepository
+                .findByRoomIdAndStatus(room.getId(), MemberStatus.ACTIVE)
+                .stream()
+                .filter(RoomMemberEntity::isParticipates)
+                .toList();
+        if (members.isEmpty()) {
+            return 0;
+        }
+        List<RoomMemberEntity> shuffled = new ArrayList<>(members);
+        Collections.shuffle(shuffled, RANDOM);
+        List<String> used = new ArrayList<>();
+        int changed = 0;
+        long seed = room.getId() != null ? room.getId() * 9973L : RANDOM.nextInt();
+        for (int i = 0; i < shuffled.size(); i++) {
+            RoomMemberEntity member = shuffled.get(i);
+            String next = ColorPalette.pickDistinct(
+                    room.getTheme(),
+                    used,
+                    (int) (seed + i * 131L + RANDOM.nextInt(50)));
+            if (!next.equals(member.getColorCode())) {
+                changed++;
+            }
+            member.setColorCode(next);
+            used.add(next);
+            memberRepository.save(member);
+        }
+        // Non-participants / inactive keep no color for secrecy of the active set.
+        for (RoomMemberEntity member : memberRepository.findByRoomIdAndStatus(room.getId(), MemberStatus.ACTIVE)) {
+            if (!member.isParticipates() && member.getColorCode() != null) {
+                member.setColorCode(null);
+                memberRepository.save(member);
+            }
+        }
+        return changed;
     }
 
     private String uniqueCode() {

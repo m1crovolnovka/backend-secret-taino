@@ -18,8 +18,14 @@ public interface RoomMemberRepository extends JpaRepository<RoomMemberEntity, Lo
 
     long countByRoomIdAndStatus(Long roomId, MemberStatus status);
 
-    @Query("select m.colorCode from RoomMemberEntity m where m.room.id = :roomId and m.colorCode is not null")
-    Set<String> findUsedColors(@Param("roomId") Long roomId);
+    @Query("""
+            select m.colorCode from RoomMemberEntity m
+            where m.room.id = :roomId
+              and m.status = :status
+              and m.participates = true
+              and m.colorCode is not null
+            """)
+    Set<String> findUsedColors(@Param("roomId") Long roomId, @Param("status") MemberStatus status);
 
     long countByRoomIdAndStatusAndParticipatesTrue(Long roomId, MemberStatus status);
 
