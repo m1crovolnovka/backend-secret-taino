@@ -19,7 +19,6 @@ import org.springframework.util.StringUtils;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -321,15 +320,9 @@ public class RoomService {
     }
 
     private String pickColor(RoomEntity room) {
-        Set<String> used = new HashSet<>(memberRepository.findUsedColors(room.getId()));
-        List<String> palette = ColorPalette.forTheme(room.getTheme());
-        List<String> free = palette.stream().filter(c -> !used.contains(c)).toList();
-        if (free.isEmpty()) {
-            // overflow: generate unique suffix
-            String base = palette.get(RANDOM.nextInt(palette.size()));
-            return base + "-" + Long.toString(System.nanoTime(), 36);
-        }
-        return free.get(RANDOM.nextInt(free.size()));
+        List<String> used = new ArrayList<>(memberRepository.findUsedColors(room.getId()));
+        // Maximin Lab distance among free swatches; random only for the first seat in a room.
+        return ColorPalette.pickDistinct(room.getTheme(), used, RANDOM.nextInt(10_000));
     }
 
     private String uniqueCode() {
