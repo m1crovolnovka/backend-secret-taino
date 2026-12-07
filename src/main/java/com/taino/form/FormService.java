@@ -36,7 +36,7 @@ public class FormService {
             throw new ApiException(HttpStatus.FORBIDDEN, "NOT_PARTICIPANT", "Вы не участвуете в раздаче");
         }
         if (!access.canEditOwnContent(member.getRoom(), member)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FORM_LOCKED", "Форма закрыта. Запросите изменение у админа");
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORM_LOCKED", "Сейчас нельзя менять анкету");
         }
         FormEntity form = requireForm(member.getId());
         applyCommon(form, req);

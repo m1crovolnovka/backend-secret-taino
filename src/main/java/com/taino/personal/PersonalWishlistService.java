@@ -144,8 +144,8 @@ public class PersonalWishlistService {
         if (!member.isParticipates()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "NOT_PARTICIPANT", "Вы не участвуете в раздаче");
         }
-        if (!access.canEditOwnContent(member.getRoom(), member)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FORM_LOCKED", "Вишлист комнаты закрыт");
+        if (!access.canEditWishlist(member.getRoom(), member)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "WISHLIST_LOCKED", "Сейчас нельзя менять вишлист комнаты");
         }
 
         int copied = 0;

@@ -54,12 +54,36 @@ public class RoomAccessService {
         return member;
     }
 
+  /** Profile / note fields — only before registration closes or during admin-granted window. */
     public boolean canEditOwnContent(RoomEntity room, RoomMemberEntity member) {
+        if (!member.isParticipates()) {
+            return false;
+        }
         if (room.getPhase() == RoomPhase.REGISTRATION
                 && room.getRegistrationEndsAt().isAfter(java.time.Instant.now())) {
             return true;
         }
         java.time.Instant until = member.getEditWindowUntil();
         return until != null && until.isAfter(java.time.Instant.now());
+    }
+
+    /**
+     * Room wishlist items — editable before draw deadline, and again after draw until the room is finished.
+     */
+    public boolean canEditWishlist(RoomEntity room, RoomMemberEntity member) {
+        if (!member.isParticipates()) {
+            return false;
+        }
+        if (room.getPhase() == RoomPhase.FINISHED) {
+            return false;
+        }
+        java.time.Instant now = java.time.Instant.now();
+        if (room.getPhase() == RoomPhase.REGISTRATION
+                && room.getRegistrationEndsAt().isAfter(now)) {
+            return true;
+        }
+        return room.isDrawLocked()
+                || room.getPhase() == RoomPhase.DRAW_DONE
+                || room.getPhase() == RoomPhase.DELIVERY;
     }
 }

@@ -39,7 +39,7 @@ public class WishlistService {
     @Transactional(readOnly = true)
     public WishlistDtos.WishlistResponse getMine(Long userId, Long roomId) {
         RoomMemberEntity member = access.requireActiveMember(roomId, userId);
-        return build(member, access.canEditOwnContent(member.getRoom(), member));
+        return build(member, access.canEditWishlist(member.getRoom(), member));
     }
 
     @Transactional
@@ -178,8 +178,8 @@ public class WishlistService {
         if (!member.isParticipates()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "NOT_PARTICIPANT", "Вы не участвуете в раздаче");
         }
-        if (!access.canEditOwnContent(member.getRoom(), member)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "FORM_LOCKED", "Вишлист закрыт. Запросите изменение у админа");
+        if (!access.canEditWishlist(member.getRoom(), member)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "WISHLIST_LOCKED", "Сейчас нельзя менять вишлист");
         }
         return member;
     }

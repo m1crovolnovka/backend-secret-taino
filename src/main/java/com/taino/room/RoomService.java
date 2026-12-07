@@ -434,7 +434,7 @@ public class RoomService {
                         member.isParticipates(),
                         form != null && form.isLocked(),
                         member.getEditWindowUntil(),
-                        access.canEditOwnContent(room, member)
+                        access.canEditWishlist(room, member)
                 )
         );
     }
